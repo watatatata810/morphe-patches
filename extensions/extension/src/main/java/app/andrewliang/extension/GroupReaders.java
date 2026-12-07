@@ -126,11 +126,11 @@ public final class GroupReaders {
     }
 
     /** Group chat ids start with "c", and multi-person chat ids with "r". */
-    private static boolean isGroup(String chatId) {
+    static boolean isGroup(String chatId) {
         return chatId != null && !chatId.isEmpty() && (chatId.charAt(0) == 'c' || chatId.charAt(0) == 'r');
     }
 
-    private static void show(Context context, String chatId, long messageId, String sender) {
+    static void show(Context context, String chatId, long messageId, String sender) {
         Activity activity = activity(context);
         if (activity == null || activity.isFinishing()) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, dialogTheme(activity));

@@ -659,3 +659,47 @@ more stubs: `newAvatar` makes a `ThumbImageView`, and `setAvatar` calls its load
 cache, its circle crop and its default image. Device-confirmed on 26.18.2 (2026-11-28): after a
 force stop and with airplane mode on, the list still showed both readers' images. The default
 image for a member with no picture was not observed: every reader in the test group has one.
+
+### Tapping "Read N" (the "[Chat] Tap read count to show readers" patch)
+
+The patch opens the same "Read by" list from the "Read N" label under your own message. The chat
+list adapter's `onBindViewHolder` is the one place where a row view and its exact message id meet:
+LINE passes the id to its read count lookup, an interface call `(J)I`. The patch calls
+`ReadCountTap.onRowBind(holder)` at the head of the method and `onRowMessage(J)` just before that
+call, with the call's own operands. Rows bind on the main thread one at a time, so the two calls
+pair up. `ChatHistoryActivity.onCreate` attaches a layout listener that gives each
+`chat_ui_row_read_count` view a click listener in groups. The chat id comes from the screen's own
+`chatHistoryRequest` intent extra, not from `ChatHistoryRequest.getChatId`, because LINE also
+parcels a request for each message notification.
+
+| Role | 26.19.2 | How the patch finds it |
+|---|---|---|
+| Row binder | `ao1.k.onBindViewHolder(RecyclerView$e0, I)` | `Resources.getString(I, Object[])` and the only `(J)I` interface call |
+| Read count lookup | `ij8.a.a(J)I` | The `(J)I` interface call |
+
+Device-confirmed on 26.19.2 (2026-12-07): "Read 3" in a 5-member group opened "Read by (3)" with the
+three readers.
+
+## Keep chats unread — the chat button and reactions
+
+Two additions to "[Chat] Keep chats unread", device-tested on 26.19.2 (2026-12-07):
+
+- **The chat button.** While the switch is on, a "Unread mode" chip sits on the chat screen. A tap
+  turns it to "Read mode" for this chat only, and replays the last read that the gate skipped,
+  through LINE's own wrapper `b(String, String)`. The override lives in memory. It ends when the chat
+  screen is destroyed or when the whole app goes to the background (activity lifecycle callbacks,
+  registered from the first chat screen's `onCreate`).
+- **Reactions read the chat.** Sending a message reads the chat through LINE's send task, a path
+  that never meets the gate. Sending a reaction has no such step. The patch calls
+  `UnreadOverride.onReactionSent(chatId)` right after the react call. While the chat is on the
+  screen, the extension repeats the send path's read: `a(String)J` gives the newest message to read
+  up to, and `d(J, String, Z)V` reads it and sends the receipt. Both are found by shape on the read
+  manager, which its constructor hands to the extension. Not yet observed on the device: it needs a
+  reaction to someone else's message.
+
+| Role | 26.19.2 | How the patch finds it |
+|---|---|---|
+| Read manager | `tn3.e` (`b(String,String)V` gate, `<init>(Context)`) | The only caller of `TalkServiceClient.(I,String,String)V` |
+| Reaction coroutine | `ke8.l1.invokeSuspend` | The only `invokeSuspend` that calls `TalkServiceClient.*(ReactRequest)` |
+| `ReactRequest` | `jm8.gf` | `toString` with `"ReactRequest(reqSeq:"` |
+| Message (chat id) | `ne8.b.c` | The sentinel `sget-object ne8.b.C` whose String field the method reads, checked against its `toString` (`", chatId="`) |
