@@ -2,6 +2,7 @@ package app.andrewliang.patches.line.keepunread
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 
 /**
  * The 1:1/group read worker `d(J, String, Z)` — it performs both the local read-state update and
@@ -23,4 +24,15 @@ internal object ReadWorkerFingerprint : Fingerprint(
             parameters = listOf("I", "Ljava/lang/String;", "Ljava/lang/String;"),
         ),
     ),
+)
+
+/**
+ * `toString()` of the Thrift struct `ReactRequest`. Only its class is used: the request type tells
+ * the "send a reaction" call apart from "cancel a reaction" in the same method.
+ */
+internal object ReactRequestToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    filters = listOf(string("ReactRequest(reqSeq:")),
 )
