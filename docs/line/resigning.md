@@ -442,6 +442,13 @@ Four things that made this safe, and are worth keeping:
   matters because **6.1.4 is the version `gmscoreauth` documents** for chat backup, and it is
   older than the renderer. The extension therefore loads `CreatorImpl` itself before it returns
   the context, and returns `null` when the class is missing.
+- **The class alone is not enough either — check the version.** ReVanced GmsCore (0.3.x, for
+  example `0.3.1.4.240913`) uses the same package, `app.revanced.android.gms`, and also carries
+  `CreatorImpl`. Its renderer is Mapbox, which needs an API key. The first location message on the
+  screen then aborts LINE in native code (`libmapbox-gl.so`: `You must provide API key for tile
+  sources`). Measured on LINE 26.19.2 with GmsCore 0.3.1.4.240913. The extension therefore also
+  reads the `versionName` of the package and returns `null` when its leading number is below 7.
+  MicroG-RE names its versions `7.x.y` (`ourGmsVersionName` in its `build.gradle`).
 - **`v0` is free at index 0.** The method is `.locals 1`, and its own first instruction is
   `sget-object v0, Lfo/p;->a`, so nothing reads what the injection leaves in `v0`.
 - **The extension caches the miss as well as the hit.** LINE caches the module context in the

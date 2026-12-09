@@ -62,6 +62,18 @@ public final class LocationMaps {
         tried = true;
 
         try {
+            // ReVanced GmsCore (0.3.x) has the same package and also has CreatorImpl, but its
+            // renderer is Mapbox, which needs an API key. Without one it aborts in native code
+            // ("You must provide API key for tile sources") and takes LINE down with it, so the
+            // class test below cannot tell it apart. Check the version first. MicroG-RE names
+            // its versions 7.x.y; GmsCore names them 0.3.x.y.
+            String version = context.getPackageManager()
+                .getPackageInfo(MICROG_PACKAGE, 0).versionName;
+            if (majorVersion(version) < MIN_MAJOR_VERSION) {
+                Log.w(TAG, "GmsCore " + version + " has no keyless renderer; leaving maps on Play Services.");
+                return null;
+            }
+
             // CONTEXT_INCLUDE_CODE loads MicroG-RE's classes and native libraries into LINE's
             // process, which is where the renderer has to run. IGNORE_SECURITY is required
             // because the two apps are signed with different certificates.
@@ -87,5 +99,17 @@ public final class LocationMaps {
         }
 
         return cached;
+    }
+
+    /** The first MicroG-RE major version with a keyless Maps renderer. */
+    private static final int MIN_MAJOR_VERSION = 7;
+
+    /** The leading number of a version name ("7.5.0" gives 7), or -1 when there is none. */
+    static int majorVersion(String versionName) {
+        if (versionName == null) return -1;
+        int end = 0;
+        while (end < versionName.length() && Character.isDigit(versionName.charAt(end))) end++;
+        if (end == 0 || end > 9) return -1;
+        return Integer.parseInt(versionName.substring(0, end));
     }
 }
